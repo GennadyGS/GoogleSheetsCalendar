@@ -60,15 +60,16 @@ let private getUpdateSheetRequests sheetId calendar =
 
     let rowRanges = getRowRanges calendar
 
-    let setDimensionLengthRequests =
+    let appendDimensionRequests, deleteDimensionRequests =
         let columnCount = Range.getEndIndexValue columnRanges.Data + 1
         let rowCount = Range.getEndIndexValue rowRanges.Data + 1
         let createSetDimensionLengthRequests (dimension, length) =
             SheetsRequests.createSetDimensionLengthRequests (Some sheetId, dimension, length)
         [
-            yield! createSetDimensionLengthRequests (Dimension.Columns, columnCount)
-            yield! createSetDimensionLengthRequests (Dimension.Rows, rowCount)
+            createSetDimensionLengthRequests (Dimension.Columns, columnCount)
+            createSetDimensionLengthRequests (Dimension.Rows, rowCount)
         ]
+        |> List.unzip
 
     let setSheetPropertiesRequest =
         { SheetProperties.createDefault (Some sheetId) with
@@ -94,7 +95,6 @@ let private getUpdateSheetRequests sheetId calendar =
                 |> Range.subrangeWithStartAndCount (startWeekNumber, weekCount)
             createGridRange (rows, columnRanges.MonthTotals))
         |> List.map SheetsRequests.createMergeCellsRequest
-        |> List.toArray
 
     let setBordersRequests =
         let solidBorder = new Border(Style = "SOLID")
@@ -130,7 +130,7 @@ let private getUpdateSheetRequests sheetId calendar =
 
     let setInactiveCellBackgroundColorRequests =
         let inactiveCellColor = Color.grey InactiveCellColorIntensity
-        [|
+        [
             let weeks = Calendar.getWeeks calendar
             for (weekNumber, week) in List.indexed weeks do
                 for dayOfWeekNumber in [ 0 .. DaysPerWeek - 1 ] do
@@ -139,25 +139,27 @@ let private getUpdateSheetRequests sheetId calendar =
                         let columns = Range.subrangeSingle dayOfWeekNumber columnRanges.DaysOfWeek
                         let range = createGridRange (rows, columns)
                         SheetsRequests.createSetBackgroundColorRequest range inactiveCellColor
-        |]
+        ]
 
+    // Grow first so the new frozen counts fit even on a small sheet; unmerge before changing them.
     [
-        yield! setDimensionLengthRequests
-        setSheetPropertiesRequest
-        clearFormattingRequest
+        yield! appendDimensionRequests
         unmergeAllRequest
+        setSheetPropertiesRequest
+        yield! deleteDimensionRequests
+        clearFormattingRequest
         yield! mergeCellRequests
         yield! setBordersRequests
         yield! setInactiveCellBackgroundColorRequests
     ]
 
 let private getUpdateValuesRequests sheetId calendar =
-    let createGrigRange = GridRange.create (Some sheetId)
+    let createGridRange = GridRange.create (Some sheetId)
 
     let rowRanges = getRowRanges calendar
 
     let titlesRowValueRange =
-        let range = createGrigRange (rowRanges.Header, Range.unbounded)
+        let range = createGridRange (rowRanges.Header, Range.unbounded)
         let firstDayOfWeek = Calendar.getFirstDayOfWeek calendar
         let dayOfWeekNames =
             Enum.GetValues<DayOfWeek>()
@@ -177,18 +179,20 @@ let private getUpdateValuesRequests sheetId calendar =
         (range, values)
 
     let weekDatesValueRange =
-        let range = createGrigRange (rowRanges.Weeks, columnRanges.Header)
+        let range = createGridRange (rowRanges.Weeks, columnRanges.Header)
+        let formatDate (date: DateOnly) = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
         let values =
             [
-                for week in Calendar.getWeeks calendar -> [ week.StartDate; week.EndDate ]
+                for week in Calendar.getWeeks calendar ->
+                    [ formatDate week.StartDate; formatDate week.EndDate ]
             ]
         (range, values)
 
     let weekTotalsValueRange =
         let formulaValues =
-            createGrigRange (rowRanges.Weeks, columnRanges.DaysOfWeek)
+            createGridRange (rowRanges.Weeks, columnRanges.DaysOfWeek)
             |> SheetFormulaValues.rowWiseAggregation AggregationFunction.Sum
-        let range = createGrigRange (rowRanges.Weeks, columnRanges.WeekTotals)
+        let range = createGridRange (rowRanges.Weeks, columnRanges.WeekTotals)
         (range, formulaValues)
 
     let monthTotalsValueRange =
@@ -199,18 +203,19 @@ let private getUpdateValuesRequests sheetId calendar =
                 let rows =
                     rowRanges.Weeks
                     |> Range.subrangeWithStartAndCount (startWeekNumber, weekCount)
-                createGrigRange (rows, columnRanges.DaysOfWeek)
-                |> SheetFormulaValue.aggregate AggregationFunction.Sum
-                |> List.singleton
-                |> List.replicate weekCount)
-        let range = createGrigRange (rowRanges.Weeks, columnRanges.MonthTotals)
+                let formulaRow =
+                    createGridRange (rows, columnRanges.DaysOfWeek)
+                    |> SheetFormulaValue.aggregate AggregationFunction.Sum
+                    |> List.singleton
+                formulaRow :: List.replicate (weekCount - 1) [ "" ])
+        let range = createGridRange (rowRanges.Weeks, columnRanges.MonthTotals)
         (range, formulaValues)
 
     let totalsRowValueRange =
         let formulaValues =
-            createGrigRange (rowRanges.Weeks, columnRanges.Data)
+            createGridRange (rowRanges.Weeks, columnRanges.Data)
             |> SheetFormulaValues.columnWiseAggregation AggregationFunction.Sum
-        let range = createGrigRange (rowRanges.Totals, columnRanges.Data)
+        let range = createGridRange (rowRanges.Totals, columnRanges.Data)
         (range, formulaValues)
 
     [

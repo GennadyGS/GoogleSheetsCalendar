@@ -345,10 +345,8 @@ module SheetsRequests =
     let createSetDimensionLengthRequests (sheetId, dimension: Dimension, length) =
         let deleteDimensionRange =
             DimensionRange.create sheetId (dimension, Range.startingFrom length)
-        [
-            createAppendDimensionRequest (sheetId, dimension, length)
-            createDeleteDimensionRequest deleteDimensionRange
-        ]
+        (createAppendDimensionRequest (sheetId, dimension, length),
+         createDeleteDimensionRequest deleteDimensionRange)
 
     let createUnmergeCellsRequest range =
         let result = new Request()
