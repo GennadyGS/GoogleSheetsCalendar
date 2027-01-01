@@ -350,4 +350,4 @@ MigrationBackup/
 .ionide/
 
 # Credential file
-/src/GoogleSheetsCalendar/credential.json
+**/credential.json

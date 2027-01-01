@@ -7,7 +7,7 @@ open GoogleSheets
 open Calendar
 
 [<Literal>]
-let private InactiveCellColorIntencity = 0.75f
+let private InactiveCellColorIntensity = 0.75f
 
 type private RowRanges =
     {
@@ -56,7 +56,7 @@ let private columnRanges =
     }
 
 let private getUpdateSheetRequests sheetId calendar =
-    let createGrigRange = GridRange.create (Some sheetId)
+    let createGridRange = GridRange.create (Some sheetId)
 
     let rowRanges = getRowRanges calendar
 
@@ -78,11 +78,11 @@ let private getUpdateSheetRequests sheetId calendar =
         |> SheetsRequests.createSetSheetPropertiesRequest
 
     let clearFormattingRequest =
-        createGrigRange (Range.unbounded, Range.unbounded)
+        createGridRange (Range.unbounded, Range.unbounded)
         |> SheetsRequests.createClearFormattingRequest
 
     let unmergeAllRequest =
-        createGrigRange (Range.unbounded, Range.unbounded)
+        createGridRange (Range.unbounded, Range.unbounded)
         |> SheetsRequests.createUnmergeCellsRequest
 
     let mergeCellRequests =
@@ -92,7 +92,7 @@ let private getUpdateSheetRequests sheetId calendar =
             let rows =
                 rowRanges.Weeks
                 |> Range.subrangeWithStartAndCount (startWeekNumber, weekCount)
-            createGrigRange (rows, columnRanges.MonthTotals))
+            createGridRange (rows, columnRanges.MonthTotals))
         |> List.map SheetsRequests.createMergeCellsRequest
         |> List.toArray
 
@@ -100,7 +100,7 @@ let private getUpdateSheetRequests sheetId calendar =
         let solidBorder = new Border(Style = "SOLID")
 
         let outerBorderRequest =
-            let range = createGrigRange (Range.unbounded, Range.unbounded)
+            let range = createGridRange (Range.unbounded, Range.unbounded)
             SheetsRequests.createUpdateBorderRequest (range, Borders.outer solidBorder)
 
         let monthBorderRequests =
@@ -110,15 +110,15 @@ let private getUpdateSheetRequests sheetId calendar =
                 let rows =
                     rowRanges.Weeks
                     |> Range.subrangeWithStartAndCount (startWeekNumber, weekCount)
-                let range = createGrigRange (rows, Range.unbounded)
+                let range = createGridRange (rows, Range.unbounded)
                 SheetsRequests.createUpdateBorderRequest (range, Borders.outer solidBorder))
 
         let dayOfWeeksBorderRequest =
-            let range = createGrigRange (Range.unbounded, columnRanges.DaysOfWeek)
+            let range = createGridRange (Range.unbounded, columnRanges.DaysOfWeek)
             SheetsRequests.createUpdateBorderRequest (range, Borders.outer solidBorder)
 
         let weekTotalBorderRequest =
-            let range = createGrigRange (Range.unbounded, columnRanges.WeekTotals)
+            let range = createGridRange (Range.unbounded, columnRanges.WeekTotals)
             SheetsRequests.createUpdateBorderRequest (range, Borders.outer solidBorder)
 
         [
@@ -129,7 +129,7 @@ let private getUpdateSheetRequests sheetId calendar =
         ]
 
     let setInactiveCellBackgroundColorRequests =
-        let inactiveCellColor = Color.grey InactiveCellColorIntencity
+        let inactiveCellColor = Color.grey InactiveCellColorIntensity
         [|
             let weeks = Calendar.getWeeks calendar
             for (weekNumber, week) in List.indexed weeks do
@@ -137,7 +137,7 @@ let private getUpdateSheetRequests sheetId calendar =
                     if not week.DaysActive[dayOfWeekNumber] then
                         let rows = Range.subrangeSingle weekNumber rowRanges.Weeks
                         let columns = Range.subrangeSingle dayOfWeekNumber columnRanges.DaysOfWeek
-                        let range = createGrigRange (rows, columns)
+                        let range = createGridRange (rows, columns)
                         SheetsRequests.createSetBackgroundColorRequest range inactiveCellColor
         |]
 

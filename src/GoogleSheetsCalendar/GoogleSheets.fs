@@ -44,7 +44,7 @@ type AggregationFunction =
     override this.ToString() =
         match this with
         | Sum -> "SUM"
-        | Avg -> "AVG"
+        | Avg -> "AVERAGE"
         | Min -> "MIN"
         | Max -> "MAX"
 
@@ -284,7 +284,7 @@ module SheetFormulaValues =
             { gridRange with
                 Rows = Range.single rowIndex
             }
-            |> SheetFormulaValue.aggregate AggregationFunction.Sum
+            |> SheetFormulaValue.aggregate aggregationFunction
             |> List.singleton)
 
     let columnWiseAggregation aggregationFunction (gridRange: GridRange) =
@@ -294,13 +294,13 @@ module SheetFormulaValues =
             { gridRange with
                 Columns = Range.single columnIndex
             }
-            |> SheetFormulaValue.aggregate AggregationFunction.Sum)
+            |> SheetFormulaValue.aggregate aggregationFunction)
         |> List.singleton
 
 [<RequireQualifiedAccess>]
 module Color =
-    let grey intencity =
-        Color(Red = Nullable intencity, Green = Nullable intencity, Blue = Nullable intencity)
+    let grey intensity =
+        Color(Red = Nullable intensity, Green = Nullable intensity, Blue = Nullable intensity)
 
 [<RequireQualifiedAccess>]
 module SheetsRequests =
@@ -457,8 +457,8 @@ module Spreadsheet =
         let sheetsService = SheetsService.create credentialFileName
         create sheetsService spreadSheetId
 
-    let batchUpdate (sheetsService: Spreadsheet) requests =
-        SheetsService.batchUpdate sheetsService.SheetsService sheetsService.SpreadsheetId requests
+    let batchUpdate (spreadsheet: Spreadsheet) requests =
+        SheetsService.batchUpdate spreadsheet.SheetsService spreadsheet.SpreadsheetId requests
 
     let update (sheetsService: Spreadsheet) request =
         SheetsService.update sheetsService.SheetsService sheetsService.SpreadsheetId request

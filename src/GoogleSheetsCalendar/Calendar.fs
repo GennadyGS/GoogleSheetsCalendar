@@ -28,14 +28,14 @@ module DayOfWeek =
 
 [<RequireQualifiedAccess>]
 module Calendar =
-    let private calculateMonth firstDayOfWeeek year month =
+    let private calculateMonth firstDayOfWeek year month =
         let dayCount = DateTime.DaysInMonth(year, month)
         let startDate = DateOnly(year, month, 1)
-        let monthFistDayOfWeek = DayOfWeek.diff (startDate.DayOfWeek, firstDayOfWeeek)
+        let monthFirstDayOfWeek = DayOfWeek.diff (startDate.DayOfWeek, firstDayOfWeek)
         [ 1..dayCount ]
-        |> List.groupBy (fun day -> (day - 1 + monthFistDayOfWeek) / DaysPerWeek)
+        |> List.groupBy (fun day -> (day - 1 + monthFirstDayOfWeek) / DaysPerWeek)
         |> List.map (fun (weekNumber, _) ->
-            let startDay = weekNumber * DaysPerWeek - monthFistDayOfWeek
+            let startDay = weekNumber * DaysPerWeek - monthFirstDayOfWeek
             {
                 StartDate = startDate.AddDays(startDay)
                 EndDate = startDate.AddDays(startDay + DaysPerWeek - 1)
@@ -46,10 +46,10 @@ module Calendar =
             })
         |> Month
 
-    let calculate firstDayOfWeeek year =
-        let monthCount = DateOnly(year + 1, 1, 1).AddDays(-1).Month
+    let calculate firstDayOfWeek year =
+        let monthCount = 12
         [ 1..monthCount ]
-        |> List.map (calculateMonth firstDayOfWeeek year)
+        |> List.map (calculateMonth firstDayOfWeek year)
         |> Calendar
 
     let getMonths (Calendar months) = months
@@ -69,6 +69,6 @@ module Calendar =
             (nextWeekStartNumber - weeks.Length, weeks.Length))
 
     let getFirstDayOfWeek calendar =
-        let firstFullWeek = calendar |> getWeeks |> List.head
-        firstFullWeek.StartDate.DayOfWeek
+        let firstWeek = calendar |> getWeeks |> List.head
+        firstWeek.StartDate.DayOfWeek
 

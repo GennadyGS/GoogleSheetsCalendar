@@ -26,7 +26,7 @@ module NullCoalesce =
             a
 
 let getRootDirectoryPath () =
-    let executableFilePath = Assembly.GetExecutingAssembly().Location
+    let executableFilePath = AppContext.BaseDirectory
     Path.GetDirectoryName(executableFilePath)
 
 let createConfiguration rootDirectoryPath =
@@ -34,6 +34,7 @@ let createConfiguration rootDirectoryPath =
         (new ConfigurationBuilder())
             .SetBasePath(rootDirectoryPath)
             .AddJsonFile("appsettings.json", true, true)
+            .AddEnvironmentVariables()
             .AddUserSecrets<Configuration>()
             .Build()
 
@@ -44,7 +45,7 @@ printfn "Loading configuration..."
 let configuration = createConfiguration (getRootDirectoryPath ())
 
 printfn "Connecting to Google Sheets..."
-let speadsheet =
+let spreadsheet =
     let credentialFileName = Path.Combine(getRootDirectoryPath (), CredentialFileName)
     Spreadsheet.createFromCredentialFileName credentialFileName configuration.SpreadsheetId
 
@@ -52,6 +53,6 @@ printfn $"Calculating calendar for year {configuration.Year}..."
 let calendar = Calendar.calculate configuration.FirstDayOfWeek configuration.Year
 
 printfn "Updating spreadsheet..."
-CalendarRenderer.renderCalendar speadsheet configuration.SheetId calendar
+CalendarRenderer.renderCalendar spreadsheet configuration.SheetId calendar
 
 printfn "Done."
