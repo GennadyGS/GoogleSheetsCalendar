@@ -23,7 +23,7 @@ module DayOfWeek =
         (int x - int y + DaysPerWeek) % DaysPerWeek
 
     let addDays days (dayOfWeek: DayOfWeek) =
-        (int dayOfWeek + int days) % DaysPerWeek
+        ((int dayOfWeek + int days) % DaysPerWeek + DaysPerWeek) % DaysPerWeek
         |> LanguagePrimitives.EnumOfValue
 
 [<RequireQualifiedAccess>]

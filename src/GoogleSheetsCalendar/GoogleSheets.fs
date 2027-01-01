@@ -70,6 +70,10 @@ type Spreadsheet =
             SpreadsheetId: string
         }
 
+    interface IDisposable with
+        member this.Dispose() =
+            this.SheetsService.Dispose()
+
 [<RequireQualifiedAccess>]
 module Borders =
     let none =
@@ -96,6 +100,9 @@ module Range =
     let getEndIndexValue range =
         range.EndIndex
         |> Option.defaultWith (fun _ -> failwith "End index is not defined.")
+
+    let internal toApiEndIndex range =
+        range.EndIndex |> Option.map ((+) 1) |> Option.toNullable
 
     let getCount range =
         getEndIndexValue range - getStartIndexValue range
@@ -177,14 +184,11 @@ module GridRange =
         }
 
     let toApiGridRange (range: GridRange) =
-        let mapStartIndex index = index |> Option.toNullable
-        let mapEndIndex index =
-            index |> Option.map ((+) 1) |> Option.toNullable
         GridRange(
-            StartColumnIndex = (mapStartIndex range.Columns.StartIndex),
-            EndColumnIndex = (mapEndIndex range.Columns.EndIndex),
-            StartRowIndex = (mapStartIndex range.Rows.StartIndex),
-            EndRowIndex = (mapEndIndex range.Rows.EndIndex),
+            StartColumnIndex = (Option.toNullable range.Columns.StartIndex),
+            EndColumnIndex = (Range.toApiEndIndex range.Columns),
+            StartRowIndex = (Option.toNullable range.Rows.StartIndex),
+            EndRowIndex = (Range.toApiEndIndex range.Rows),
             SheetId = (range.SheetId |> Option.toNullable)
         )
 
@@ -220,7 +224,7 @@ module DimensionRange =
             SheetId = Option.toNullable dimensionRange.SheetId,
             Dimension = string dimensionRange.Dimension,
             StartIndex = Option.toNullable dimensionRange.Range.StartIndex,
-            EndIndex = Option.toNullable dimensionRange.Range.EndIndex
+            EndIndex = Range.toApiEndIndex dimensionRange.Range
         )
 
 [<RequireQualifiedAccess>]

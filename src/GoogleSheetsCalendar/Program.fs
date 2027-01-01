@@ -38,8 +38,33 @@ let createConfiguration rootDirectoryPath =
             .AddUserSecrets<Configuration>()
             .Build()
 
-    nativeConfiguration.Get<Configuration>()
-    |> NullCoalesce.coalesce (lazy raise (InvalidOperationException("Configuration is missing")))
+    let configuration =
+        nativeConfiguration.Get<Configuration>()
+        |> NullCoalesce.coalesce (lazy raise (InvalidOperationException("Configuration is missing")))
+
+    if
+        String.IsNullOrWhiteSpace(configuration.SpreadsheetId)
+        || configuration.SpreadsheetId.Trim() = "<Configure via User Secrets or environment variable>"
+    then
+        raise (InvalidOperationException("SpreadsheetId must be set to the ID of the target spreadsheet."))
+
+    if configuration.SheetId < 0 then
+        raise (InvalidOperationException("SheetId must be a non-negative tab ID."))
+
+    if configuration.Year < DateOnly.MinValue.Year || configuration.Year > DateOnly.MaxValue.Year then
+        raise (InvalidOperationException("Year must be between 1 and 9999."))
+
+    if not (Enum.IsDefined(configuration.FirstDayOfWeek)) then
+        raise (InvalidOperationException("FirstDayOfWeek must be a day name from Sunday through Saturday."))
+
+    let lastDayOfWeek = DayOfWeek.addDays 6 configuration.FirstDayOfWeek
+    if
+        (configuration.Year = DateOnly.MinValue.Year && configuration.FirstDayOfWeek <> DateOnly.MinValue.DayOfWeek)
+        || (configuration.Year = DateOnly.MaxValue.Year && lastDayOfWeek <> DateOnly.MaxValue.DayOfWeek)
+    then
+        raise (InvalidOperationException("Year and FirstDayOfWeek must not produce weeks outside the supported date range."))
+
+    configuration
 
 printfn "Loading configuration..."
 let configuration = createConfiguration (getRootDirectoryPath ())
