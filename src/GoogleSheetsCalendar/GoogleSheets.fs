@@ -462,17 +462,17 @@ module Spreadsheet =
     let batchUpdate (spreadsheet: Spreadsheet) requests =
         SheetsService.batchUpdate spreadsheet.SheetsService spreadsheet.SpreadsheetId requests
 
-    let update (sheetsService: Spreadsheet) request =
-        SheetsService.update sheetsService.SheetsService sheetsService.SpreadsheetId request
+    let update (spreadsheet: Spreadsheet) request =
+        SheetsService.update spreadsheet.SheetsService spreadsheet.SpreadsheetId request
 
-    let batchUpdateValuesInRange (sheetsService: Spreadsheet) rangesAndValues =
+    let batchUpdateValuesInRange (spreadsheet: Spreadsheet) rangesAndValues =
         SheetsService.batchUpdateValuesInRange
-            sheetsService.SheetsService
-            sheetsService.SpreadsheetId
+            spreadsheet.SheetsService
+            spreadsheet.SpreadsheetId
             rangesAndValues
 
-    let updateValuesInRange (sheetsService: Spreadsheet) (range, values) =
+    let updateValuesInRange (spreadsheet: Spreadsheet) (range, values) =
         SheetsService.updateValuesInRange
-            sheetsService.SheetsService
-            sheetsService.SpreadsheetId
+            spreadsheet.SheetsService
+            spreadsheet.SpreadsheetId
             (range, values)
